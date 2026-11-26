@@ -919,7 +919,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
     <div class="fg">
       <div class="form-check"><input type="checkbox" id="i-daily"><label for="i-daily">1日1回制限</label></div>
       <div class="form-check"><input type="checkbox" id="i-weekly"><label for="i-weekly">週1回制限</label></div>
-      <div class="form-check"><input type="checkbox" id="i-bonus"><label for="i-bonus">ボーナス入力あり（押した時に追加時間を入力できる）</label></div>
+      <div class="form-check"><input type="checkbox" id="i-bonus"><label for="i-bonus">ボーナス入力あり（押した時に追加のポイント・時間を入力できる）</label></div>
     </div>
     <div class="form-row">
       <div class="fg"><label>1日最大回数</label><input type="number" id="i-max" min="1" placeholder="無制限"></div>
@@ -946,7 +946,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
 <div class="modal-bg" id="bonus-modal">
   <div class="modal-box">
     <div class="modal-hd">
-      <h3 id="bonus-modal-title">⏱ ボーナスを入力</h3>
+      <h3 id="bonus-modal-title">🎁 ボーナスを入力</h3>
       <button class="modal-close" onclick="submitBonus(0)">スキップ</button>
     </div>
     <!-- デフォルト時間表 -->
@@ -954,7 +954,16 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
       <div class="card-label" style="margin-bottom:4px">デフォルト加算</div>
       <div id="bonus-default-vals" style="display:flex;gap:10px;flex-wrap:wrap"></div>
     </div>
-    <!-- ボーナス入力 -->
+    <!-- ボーナス入力（ポイント・時間は別々の入力欄） -->
+    <div class="fg">
+      <label>追加ボーナスポイント<span class="text-xs text-lt"> マイナスで減算</span></label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="number" id="bonus-pts" placeholder="例: 3 または -2" inputmode="numeric"
+          class="calc-input" style="width:120px;font-size:1rem"
+          oninput="updateBonusPreview()">
+        <span class="calc-unit">P</span>
+      </div>
+    </div>
     <div class="fg">
       <label>追加ボーナス時間（分）<span class="text-xs text-lt"> マイナスで減算</span></label>
       <div style="display:flex;gap:8px;align-items:center">

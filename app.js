@@ -581,7 +581,7 @@ function buildItemBtns(grid, items, states) {
 
 /* ══ ボーナスモーダル制御 ══ */
 function openBonusModal(item) {
-  g('bonus-modal-title').textContent = `⏱ ${item.name} のボーナス`;
+  g('bonus-modal-title').textContent = `🎁 ${item.name} のボーナス`;
   // デフォルト値表示
   const defWrap = g('bonus-default-vals');
   defWrap.innerHTML = '';
@@ -590,45 +590,53 @@ function openBonusModal(item) {
   if (item.base_time)  defs.push(`<span class="badge-t">${item.base_time>0?'+':''}${fmtMin(item.base_time)}</span>`);
   if (item.base_money) defs.push(`<span style="color:var(--primary);font-weight:700">${item.base_money>0?'+':''}${item.base_money.toLocaleString()}円</span>`);
   defWrap.innerHTML = defs.length ? defs.join(' ') : '<span class="text-lt">なし</span>';
+  setVal('bonus-pts', '');
   setVal('bonus-mins', '');
   g('bonus-preview').style.display = 'none';
   g('bonus-modal')?.classList.add('open');
 }
 
 window.updateBonusPreview = function() {
-  const v = parseInt(g('bonus-mins')?.value || '');
+  const p = parseInt(g('bonus-pts')?.value  || '0') || 0;
+  const m = parseInt(g('bonus-mins')?.value || '0') || 0;
   const prev = g('bonus-preview');
   const text = g('bonus-preview-text');
-  if (isNaN(v) || v === 0) { prev.style.display='none'; return; }
+  if (p === 0 && m === 0) { prev.style.display = 'none'; return; }
+  const parts = [];
+  if (p !== 0) parts.push(`${p>0?'+':''}${p}P`);
+  if (m !== 0) parts.push(`${m>0?'+':''}${fmtMin(m)}`);
   prev.style.display = '';
-  text.textContent = `ボーナス: ${v>0?'+':''}${fmtMin(v)}`;
-  prev.style.background = v > 0 ? 'var(--time-bg)' : 'var(--neg-bg)';
-  text.style.color = v > 0 ? 'var(--time)' : 'var(--neg)';
+  text.textContent = 'ボーナス: ' + parts.join('　');
+  const allMinus = (p <= 0 && m <= 0);
+  prev.style.background = allMinus ? 'var(--neg-bg)' : 'var(--time-bg)';
+  text.style.color      = allMinus ? 'var(--neg)'    : 'var(--time)';
 };
 
 let pendingBonusItemId = null;
 
 window.submitBonus = async function(override) {
+  const bonusPts  = override === 0 ? 0
+    : parseInt(g('bonus-pts')?.value  || '0') || 0;
   const bonusMins = override === 0 ? 0
     : parseInt(g('bonus-mins')?.value || '0') || 0;
   g('bonus-modal')?.classList.remove('open');
   if (pendingBonusItemId !== null) {
-    await pressItemWithBonus(pendingBonusItemId, bonusMins);
+    const id = pendingBonusItemId;
     pendingBonusItemId = null;
+    await pressItemWithBonus(id, bonusMins, bonusPts);
   }
 };
 
-async function pressItemWithBonus(itemId, bonusMins) {
-  await pressItem(itemId, bonusMins || 0, true);  // _skipBonus=true でモーダル再表示を防ぐ
+async function pressItemWithBonus(itemId, bonusMins, bonusPts) {
+  await pressItem(itemId, bonusMins || 0, bonusPts || 0, true);  // _skipBonus=true でモーダル再表示を防ぐ
 }
 
-async function pressItem(itemId, bonusMins = 0, _skipBonus = false) {
+async function pressItem(itemId, bonusMins = 0, bonusPts = 0, _skipBonus = false) {
   const item = (toArr(appData.items)).find(i => String(i.id) === String(itemId));
   if (!item) { console.warn('item not found:', itemId); return; }
 
   // ボーナス入力あり → モーダルを出して中断
-  console.log('[pressItem] item:', item.name, 'has_bonus:', item.has_bonus, 'bonusMins:', bonusMins, 'skip:', _skipBonus);
-  if (!_skipBonus && (item.has_bonus === true || item.has_bonus === 'true' || item.has_bonus === 1)) {
+    if (!_skipBonus && (item.has_bonus === true || item.has_bonus === 'true' || item.has_bonus === 1)) {
     pendingBonusItemId = String(itemId);
     openBonusModal(item);
     return;
@@ -681,14 +689,15 @@ async function pressItem(itemId, bonusMins = 0, _skipBonus = false) {
   };
 
   // ── 1. ローカル appData を先に更新（オプティミスティック更新）──
-  const totalAddT = add_t + (bonusMins||0);  // デフォルト + ボーナス
-  day.total_points       = (day.total_points||0)      + add_p;
+  const totalAddT = add_t + (bonusMins||0);  // デフォルト + ボーナス（時間）
+  const totalAddP = add_p + (bonusPts||0);   // デフォルト + ボーナス（ポイント）
+  day.total_points       = (day.total_points||0)      + totalAddP;
   day.total_time_minutes = (day.total_time_minutes||0) + totalAddT;
   day.total_money        = (day.total_money||0)        + add_m;
   day.item_states[sid]   = newSt;
   day.point_logs[logId]  = {
     id:logId, item_id:parseInt(itemId), item_name:item.name,
-    points_added:add_p, time_added:add_t, bonus_time:(bonusMins||0),
+    points_added:add_p, time_added:add_t, bonus_points:(bonusPts||0), bonus_time:(bonusMins||0),
     money_added:add_m, timestamp:ts
   };
 
@@ -703,6 +712,7 @@ async function pressItem(itemId, bonusMins = 0, _skipBonus = false) {
   dbUpdate(basePath, {
     total_points:      day.total_points,
     total_time_minutes:day.total_time_minutes,
+    total_money:       day.total_money,
     [`item_states/${sid}`]: newSt,
     [`point_logs/${logId}`]: day.point_logs[logId],
   }).catch(e => {
@@ -731,9 +741,15 @@ async function checkClothesBonus(ukey, addPts) {
     const ts      = nowJST();
     const logId   = 'pl_bonus_' + Date.now();
     const basePath= `users/${ukey}/daily/${dailyDate}`;
+    // 押下時の加算は day.total_points に反映済みなので、ボーナス +10 だけを足す
+    const bonusLog = { id:logId, item_id:0, item_name:'明日の服ボーナス（累計7日達成）', points_added:10, time_added:0, timestamp:ts };
+    day.total_points = (day.total_points||0) + 10;
+    if (!day.point_logs) day.point_logs = {};
+    day.point_logs[logId] = bonusLog;
+    renderDaily();
     await dbUpdate(basePath, {
-      total_points: (day.total_points||0) + addPts + 10,
-      [`point_logs/${logId}`]: { id:logId, item_id:0, item_name:'明日の服ボーナス（累計7日達成）', points_added:10, time_added:0, timestamp:ts },
+      total_points: day.total_points,
+      [`point_logs/${logId}`]: bonusLog,
     });
     await dbUpdate(`users/${ukey}`, { clothes_count:0, clothes_last_date:today });
     setTimeout(() => toast('🎉 累計7日達成！ボーナス +10P', 'info', 4000), 600);
@@ -746,8 +762,8 @@ function renderLogs() {
   const list = g('log-list');
   if (!list) return;
   const day = getDayData();
-  const pl  = Object.values(day.point_logs  || {}).map(l => ({ ...l, _t:'point',  pts:l.points_added|0, mins:l.time_added|0,   bonus:l.bonus_time||0, mny:l.money_added|0,  name:l.item_name||'' }));
-  const ml  = Object.values(day.manual_logs || {}).map(l => ({ ...l, _t:'manual', pts:l.points|0,       mins:l.time_minutes|0, bonus:0,               mny:l.money|0,        name:l.description||'' }));
+  const pl  = Object.values(day.point_logs  || {}).map(l => ({ ...l, _t:'point',  pts:l.points_added|0, mins:l.time_added|0,   bonus:l.bonus_time||0, bonusP:l.bonus_points||0, mny:l.money_added|0,  name:l.item_name||'' }));
+  const ml  = Object.values(day.manual_logs || {}).map(l => ({ ...l, _t:'manual', pts:l.points|0,       mins:l.time_minutes|0, bonus:0,               bonusP:0,               mny:l.money|0,        name:l.description||'' }));
   const all = [...pl, ...ml].sort((a,b) => a.timestamp > b.timestamp ? 1 : -1);
 
   list.innerHTML = '';
@@ -757,7 +773,10 @@ function renderLogs() {
     li.className = 'log-item';
     const ph  = log.pts  !== 0 ? `<span class="${log.pts >0?'lp':'ln'}">${log.pts >0?'+'+log.pts+'P':log.pts+'P'}</span>` : '';
     const th  = log.mins !== 0 ? `<span class="${log.mins>0?'lt':'ln'}">${log.mins>0?'+':''}<b>${fmtMin(log.mins)}</b></span>` : '';
-    const bh  = log.bonus !== 0 ? `<span class="${log.bonus>0?'lt':'ln'}" style="font-size:.72rem"> ボーナス${log.bonus>0?'+':''}${fmtMin(log.bonus)}</span>` : '';
+    const bParts = [];
+    if (log.bonusP) bParts.push(`${log.bonusP>0?'+':''}${log.bonusP}P`);
+    if (log.bonus)  bParts.push(`${log.bonus>0?'+':''}${fmtMin(log.bonus)}`);
+    const bh  = bParts.length ? `<span class="${(log.bonusP<=0 && log.bonus<=0)?'ln':'lt'}" style="font-size:.72rem"> ボーナス${bParts.join(' ')}</span>` : '';
     const mh  = log.mny  !== 0 ? `<span class="${log.mny >0?'lm':'ln'}">${log.mny >0?'+':''}<b>${(log.mny||0).toLocaleString()}円</b></span>` : '';
     const ts  = log.timestamp ? '＠' + log.timestamp.slice(0,16).replace('T',' ') : '';
     li.innerHTML = `<span class="log-text">${[ph,th,bh,mh].filter(Boolean).join(' ')} ：${log.name}：<span class="text-xs text-lt">${ts}</span></span><button class="log-del" data-type="${log._t}" data-id="${log.id}">✕</button>`;
@@ -1915,13 +1934,15 @@ g('log-list').addEventListener('click', e => {
     if (type === 'point') {
       const log = day.point_logs?.[logId];
       if (!log) return;
-      const p = log.points_added|0, t = (log.time_added|0) + (log.bonus_time||0);
+      const pBase = log.points_added|0, tBase = log.time_added|0;
+      const p = pBase + (log.bonus_points||0);   // ボーナス込みの合計
+      const t = tBase + (log.bonus_time||0);
       const sid = String(log.item_id || 0);
       const st  = day.item_states?.[sid];
       const newSt = st ? {
         press_count: Math.max(0, (st.press_count||0) - 1),
-        point_count: Math.max(0, (st.point_count||0) - (p !== 0 ? 1 : 0)),
-        time_count:  Math.max(0, (st.time_count ||0) - (t !== 0 ? 1 : 0)),
+        point_count: Math.max(0, (st.point_count||0) - (pBase !== 0 ? 1 : 0)),
+        time_count:  Math.max(0, (st.time_count ||0) - (tBase !== 0 ? 1 : 0)),
       } : null;
 
       const mm = log.money_added|0;
