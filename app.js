@@ -566,11 +566,13 @@ function buildItemBtns(grid, items, states) {
 
     const meta = document.createElement('div');
     meta.className = 'item-meta';
-    const bp = item.base_point|0, bt = item.base_time|0;
+    const bp = item.base_point|0, bt = item.base_time|0, bm = item.base_money|0;
     if (bp > 0) meta.appendChild(mkEl('span','badge-p','+'+bp+'P'));
     if (bp < 0) meta.appendChild(mkEl('span','badge-n', bp+'P'));
     if (bt > 0) meta.appendChild(mkEl('span','badge-t','+'+fmtMin(bt)));
     if (bt < 0) meta.appendChild(mkEl('span','badge-n', fmtMin(bt)));
+    if (bm > 0) meta.appendChild(mkEl('span','badge-m','+'+bm.toLocaleString()+'円'));
+    if (bm < 0) meta.appendChild(mkEl('span','badge-n', bm.toLocaleString()+'円'));
     btn.appendChild(meta);
 
     btn.addEventListener('click', () => pressItem(sid));
@@ -1253,6 +1255,7 @@ window.openItemModal = function(item) {
   setVal('i-name',     item?.name??'');
   setVal('i-point',    item?.base_point??0);
   setVal('i-time',     item?.base_time??0);
+  setVal('i-money',    item?.base_money??0);
   setChk('i-daily',    !!item?.daily_limit);
   setChk('i-weekly',   !!item?.weekly_limit);
   const bonusEl = g('i-bonus'); if (bonusEl) bonusEl.checked = !!item?.has_bonus;
@@ -1277,6 +1280,7 @@ window.submitItemForm = async function() {
     name:        g('i-name').value.trim(),
     base_point:  parseInt(g('i-point').value)||0,
     base_time:   parseInt(g('i-time').value)||0,
+    base_money:  parseInt((g('i-money')?.value||'').replace(/[^0-9+-]/g,''))||0,
     daily_limit: g('i-daily').checked,
     weekly_limit:g('i-weekly').checked,
     has_bonus:   !!(g('i-bonus') && g('i-bonus').checked),
