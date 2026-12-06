@@ -313,6 +313,15 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
 .ex-to-btn.active{background:#e8f4fb;border-color:var(--time);color:var(--time)}
 .ex-from-btn:hover:not(.active){background:var(--surface2)}
 .ex-to-btn:hover:not(.active){background:var(--surface2)}
+
+/* ══ ボーナス入力（横並び） ══ */
+.bonus-row{display:flex;gap:8px;margin-bottom:12px}
+.bonus-col{flex:1;min-width:0}
+.bonus-col label{display:block;font-size:.78rem;font-weight:600;color:var(--text-md);margin-bottom:4px}
+.bonus-field{display:flex;align-items:center;gap:3px}
+.bonus-field input{flex:1;min-width:0;width:100%;padding:8px 4px;text-align:center;font-size:1rem;font-weight:700;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-family:var(--font)}
+.bonus-field input:focus{outline:none;border-color:var(--primary)}
+.bonus-field span{font-size:.8rem;color:var(--text-lt);font-weight:600;flex-shrink:0}
 /* ══ タグチップ ══ */
 .tag-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all .15s;user-select:none;-webkit-tap-highlight-color:transparent}
 .tag-chip.active{opacity:1}
@@ -920,7 +929,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
     <div class="fg">
       <div class="form-check"><input type="checkbox" id="i-daily"><label for="i-daily">1日1回制限</label></div>
       <div class="form-check"><input type="checkbox" id="i-weekly"><label for="i-weekly">週1回制限</label></div>
-      <div class="form-check"><input type="checkbox" id="i-bonus"><label for="i-bonus">ボーナス入力あり（押した時に追加のポイント・時間を入力できる）</label></div>
+      <div class="form-check"><input type="checkbox" id="i-bonus"><label for="i-bonus">ボーナス入力あり（押した時に追加のポイント・時間・金額を入力できる）</label></div>
     </div>
     <div class="form-row">
       <div class="fg"><label>1日最大回数</label><input type="number" id="i-max" min="1" placeholder="無制限"></div>
@@ -955,23 +964,28 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
       <div class="card-label" style="margin-bottom:4px">デフォルト加算</div>
       <div id="bonus-default-vals" style="display:flex;gap:10px;flex-wrap:wrap"></div>
     </div>
-    <!-- ボーナス入力（ポイント・時間は別々の入力欄） -->
-    <div class="fg">
-      <label>追加ボーナスポイント<span class="text-xs text-lt"> マイナスで減算</span></label>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input type="number" id="bonus-pts" placeholder="例: 3 または -2" inputmode="numeric"
-          class="calc-input" style="width:120px;font-size:1rem"
-          oninput="updateBonusPreview()">
-        <span class="calc-unit">P</span>
+    <!-- ボーナス入力（横並び） -->
+    <div class="bonus-row">
+      <div class="bonus-col">
+        <label>追加ポイント</label>
+        <div class="bonus-field">
+          <input type="number" id="bonus-pts" placeholder="例：3" inputmode="numeric" oninput="updateBonusPreview()">
+          <span>P</span>
+        </div>
       </div>
-    </div>
-    <div class="fg">
-      <label>追加ボーナス時間（分）<span class="text-xs text-lt"> マイナスで減算</span></label>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input type="number" id="bonus-mins" placeholder="例: 15 または -10" inputmode="numeric"
-          class="calc-input" style="width:120px;font-size:1rem"
-          oninput="updateBonusPreview()">
-        <span class="calc-unit">分</span>
+      <div class="bonus-col">
+        <label>時間</label>
+        <div class="bonus-field">
+          <input type="number" id="bonus-mins" placeholder="例：15" inputmode="numeric" oninput="updateBonusPreview()">
+          <span>分</span>
+        </div>
+      </div>
+      <div class="bonus-col">
+        <label>金額</label>
+        <div class="bonus-field">
+          <input type="text" id="bonus-money" placeholder="例：100" inputmode="numeric" oninput="updateBonusPreview()">
+          <span>円</span>
+        </div>
       </div>
     </div>
     <!-- プレビュー -->

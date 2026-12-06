@@ -594,22 +594,28 @@ function openBonusModal(item) {
   defWrap.innerHTML = defs.length ? defs.join(' ') : '<span class="text-lt">なし</span>';
   setVal('bonus-pts', '');
   setVal('bonus-mins', '');
+  setVal('bonus-money', '');
   g('bonus-preview').style.display = 'none';
   g('bonus-modal')?.classList.add('open');
 }
 
+// 符号付きの金額入力（+500 / -300）を数値に変換
+const parseMoneyInput = v => parseInt(String(v||'').replace(/[^0-9+-]/g,'')) || 0;
+
 window.updateBonusPreview = function() {
   const p = parseInt(g('bonus-pts')?.value  || '0') || 0;
   const m = parseInt(g('bonus-mins')?.value || '0') || 0;
+  const y = parseMoneyInput(g('bonus-money')?.value);
   const prev = g('bonus-preview');
   const text = g('bonus-preview-text');
-  if (p === 0 && m === 0) { prev.style.display = 'none'; return; }
+  if (p === 0 && m === 0 && y === 0) { prev.style.display = 'none'; return; }
   const parts = [];
   if (p !== 0) parts.push(`${p>0?'+':''}${p}P`);
   if (m !== 0) parts.push(`${m>0?'+':''}${fmtMin(m)}`);
+  if (y !== 0) parts.push(`${y>0?'+':''}${y.toLocaleString()}円`);
   prev.style.display = '';
   text.textContent = 'ボーナス: ' + parts.join('　');
-  const allMinus = (p <= 0 && m <= 0);
+  const allMinus = (p <= 0 && m <= 0 && y <= 0);
   prev.style.background = allMinus ? 'var(--neg-bg)' : 'var(--time-bg)';
   text.style.color      = allMinus ? 'var(--neg)'    : 'var(--time)';
 };
@@ -621,19 +627,21 @@ window.submitBonus = async function(override) {
     : parseInt(g('bonus-pts')?.value  || '0') || 0;
   const bonusMins = override === 0 ? 0
     : parseInt(g('bonus-mins')?.value || '0') || 0;
+  const bonusMoney = override === 0 ? 0
+    : parseMoneyInput(g('bonus-money')?.value);
   g('bonus-modal')?.classList.remove('open');
   if (pendingBonusItemId !== null) {
     const id = pendingBonusItemId;
     pendingBonusItemId = null;
-    await pressItemWithBonus(id, bonusMins, bonusPts);
+    await pressItemWithBonus(id, bonusMins, bonusPts, bonusMoney);
   }
 };
 
-async function pressItemWithBonus(itemId, bonusMins, bonusPts) {
-  await pressItem(itemId, bonusMins || 0, bonusPts || 0, true);  // _skipBonus=true でモーダル再表示を防ぐ
+async function pressItemWithBonus(itemId, bonusMins, bonusPts, bonusMoney) {
+  await pressItem(itemId, bonusMins || 0, bonusPts || 0, bonusMoney || 0, true);  // _skipBonus=true でモーダル再表示を防ぐ
 }
 
-async function pressItem(itemId, bonusMins = 0, bonusPts = 0, _skipBonus = false) {
+async function pressItem(itemId, bonusMins = 0, bonusPts = 0, bonusMoney = 0, _skipBonus = false) {
   const item = (toArr(appData.items)).find(i => String(i.id) === String(itemId));
   if (!item) { console.warn('item not found:', itemId); return; }
 
@@ -693,14 +701,15 @@ async function pressItem(itemId, bonusMins = 0, bonusPts = 0, _skipBonus = false
   // ── 1. ローカル appData を先に更新（オプティミスティック更新）──
   const totalAddT = add_t + (bonusMins||0);  // デフォルト + ボーナス（時間）
   const totalAddP = add_p + (bonusPts||0);   // デフォルト + ボーナス（ポイント）
+  const totalAddM = add_m + (bonusMoney||0); // デフォルト + ボーナス（金額）
   day.total_points       = (day.total_points||0)      + totalAddP;
   day.total_time_minutes = (day.total_time_minutes||0) + totalAddT;
-  day.total_money        = (day.total_money||0)        + add_m;
+  day.total_money        = (day.total_money||0)        + totalAddM;
   day.item_states[sid]   = newSt;
   day.point_logs[logId]  = {
     id:logId, item_id:parseInt(itemId), item_name:item.name,
     points_added:add_p, time_added:add_t, bonus_points:(bonusPts||0), bonus_time:(bonusMins||0),
-    money_added:add_m, timestamp:ts
+    money_added:add_m, bonus_money:(bonusMoney||0), timestamp:ts
   };
 
   // ── 2. 画面をすぐに更新 ──
@@ -764,8 +773,8 @@ function renderLogs() {
   const list = g('log-list');
   if (!list) return;
   const day = getDayData();
-  const pl  = Object.values(day.point_logs  || {}).map(l => ({ ...l, _t:'point',  pts:l.points_added|0, mins:l.time_added|0,   bonus:l.bonus_time||0, bonusP:l.bonus_points||0, mny:l.money_added|0,  name:l.item_name||'' }));
-  const ml  = Object.values(day.manual_logs || {}).map(l => ({ ...l, _t:'manual', pts:l.points|0,       mins:l.time_minutes|0, bonus:0,               bonusP:0,               mny:l.money|0,        name:l.description||'' }));
+  const pl  = Object.values(day.point_logs  || {}).map(l => ({ ...l, _t:'point',  pts:l.points_added|0, mins:l.time_added|0,   bonus:l.bonus_time||0, bonusP:l.bonus_points||0, bonusM:l.bonus_money||0, mny:l.money_added|0,  name:l.item_name||'' }));
+  const ml  = Object.values(day.manual_logs || {}).map(l => ({ ...l, _t:'manual', pts:l.points|0,       mins:l.time_minutes|0, bonus:0,               bonusP:0,               bonusM:0,               mny:l.money|0,        name:l.description||'' }));
   const all = [...pl, ...ml].sort((a,b) => a.timestamp > b.timestamp ? 1 : -1);
 
   list.innerHTML = '';
@@ -778,7 +787,8 @@ function renderLogs() {
     const bParts = [];
     if (log.bonusP) bParts.push(`${log.bonusP>0?'+':''}${log.bonusP}P`);
     if (log.bonus)  bParts.push(`${log.bonus>0?'+':''}${fmtMin(log.bonus)}`);
-    const bh  = bParts.length ? `<span class="${(log.bonusP<=0 && log.bonus<=0)?'ln':'lt'}" style="font-size:.72rem"> ボーナス${bParts.join(' ')}</span>` : '';
+    if (log.bonusM) bParts.push(`${log.bonusM>0?'+':''}${log.bonusM.toLocaleString()}円`);
+    const bh  = bParts.length ? `<span class="${(log.bonusP<=0 && log.bonus<=0 && log.bonusM<=0)?'ln':'lt'}" style="font-size:.72rem"> ボーナス${bParts.join(' ')}</span>` : '';
     const mh  = log.mny  !== 0 ? `<span class="${log.mny >0?'lm':'ln'}">${log.mny >0?'+':''}<b>${(log.mny||0).toLocaleString()}円</b></span>` : '';
     const ts  = log.timestamp ? '＠' + log.timestamp.slice(0,16).replace('T',' ') : '';
     li.innerHTML = `<span class="log-text">${[ph,th,bh,mh].filter(Boolean).join(' ')} ：${log.name}：<span class="text-xs text-lt">${ts}</span></span><button class="log-del" data-type="${log._t}" data-id="${log.id}">✕</button>`;
@@ -1949,7 +1959,7 @@ g('log-list').addEventListener('click', e => {
         time_count:  Math.max(0, (st.time_count ||0) - (tBase !== 0 ? 1 : 0)),
       } : null;
 
-      const mm = log.money_added|0;
+      const mm = (log.money_added|0) + (log.bonus_money||0);
       // 1. ローカル先行更新
       day.total_points       = (day.total_points||0)      - p;
       day.total_time_minutes = (day.total_time_minutes||0) - t;
