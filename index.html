@@ -322,6 +322,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
 .bonus-field input{flex:1;min-width:0;width:100%;padding:8px 4px;text-align:center;font-size:1rem;font-weight:700;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-family:var(--font)}
 .bonus-field input:focus{outline:none;border-color:var(--primary)}
 .bonus-field span{font-size:.8rem;color:var(--text-lt);font-weight:600;flex-shrink:0}
+.bonus-sign{flex-shrink:0;align-self:stretch;width:30px;padding:0;border:1.5px solid #81c784;border-radius:var(--r-sm);background:#e8f5e9;color:#2e7d32;font-size:1.05rem;font-weight:700;line-height:1;cursor:pointer;font-family:var(--font);-webkit-tap-highlight-color:transparent}
+.bonus-sign.neg{border-color:#ef9a9a;background:#ffebee;color:#c62828}
 /* ══ タグチップ ══ */
 .tag-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all .15s;user-select:none;-webkit-tap-highlight-color:transparent}
 .tag-chip.active{opacity:1}
@@ -964,26 +966,29 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%}
       <div class="card-label" style="margin-bottom:4px">デフォルト加算</div>
       <div id="bonus-default-vals" style="display:flex;gap:10px;flex-wrap:wrap"></div>
     </div>
-    <!-- ボーナス入力（横並び） -->
+    <!-- ボーナス入力（横並び・＋/−ボタンで符号切替） -->
     <div class="bonus-row">
       <div class="bonus-col">
         <label>追加ポイント</label>
         <div class="bonus-field">
-          <input type="number" id="bonus-pts" placeholder="例：3" inputmode="numeric" oninput="updateBonusPreview()">
+          <button type="button" class="bonus-sign" id="bonus-sign-pts" onclick="toggleBonusSign('pts')">＋</button>
+          <input type="number" id="bonus-pts" min="0" placeholder="例：3" inputmode="numeric" oninput="updateBonusPreview()">
           <span>P</span>
         </div>
       </div>
       <div class="bonus-col">
         <label>時間</label>
         <div class="bonus-field">
-          <input type="number" id="bonus-mins" placeholder="例：15" inputmode="numeric" oninput="updateBonusPreview()">
+          <button type="button" class="bonus-sign" id="bonus-sign-mins" onclick="toggleBonusSign('mins')">＋</button>
+          <input type="number" id="bonus-mins" min="0" placeholder="例：15" inputmode="numeric" oninput="updateBonusPreview()">
           <span>分</span>
         </div>
       </div>
       <div class="bonus-col">
         <label>金額</label>
         <div class="bonus-field">
-          <input type="text" id="bonus-money" placeholder="例：100" inputmode="numeric" oninput="updateBonusPreview()">
+          <button type="button" class="bonus-sign" id="bonus-sign-money" onclick="toggleBonusSign('money')">＋</button>
+          <input type="number" id="bonus-money" min="0" placeholder="例：100" inputmode="numeric" oninput="updateBonusPreview()">
           <span>円</span>
         </div>
       </div>

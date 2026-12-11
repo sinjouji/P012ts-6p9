@@ -595,17 +595,39 @@ function openBonusModal(item) {
   setVal('bonus-pts', '');
   setVal('bonus-mins', '');
   setVal('bonus-money', '');
+  ['pts','mins','money'].forEach(f => { bonusNeg[f] = false; renderBonusSign(f); });
   g('bonus-preview').style.display = 'none';
   g('bonus-modal')?.classList.add('open');
 }
 
-// 符号付きの金額入力（+500 / -300）を数値に変換
-const parseMoneyInput = v => parseInt(String(v||'').replace(/[^0-9+-]/g,'')) || 0;
+// ボーナス入力の符号（＋/−ボタン）。iPhoneの数字パッドにはマイナスがないためボタンで切り替える
+const bonusNeg = { pts:false, mins:false, money:false };
+const BONUS_INPUT = { pts:'bonus-pts', mins:'bonus-mins', money:'bonus-money' };
+
+function renderBonusSign(field) {
+  const b = g('bonus-sign-' + field);
+  if (!b) return;
+  b.textContent = bonusNeg[field] ? '−' : '＋';
+  b.classList.toggle('neg', bonusNeg[field]);
+}
+
+window.toggleBonusSign = function(field) {
+  bonusNeg[field] = !bonusNeg[field];
+  renderBonusSign(field);
+  updateBonusPreview();
+};
+
+// 入力値に符号を適用して返す（iPadなどで「-5」と直接入力した場合もそのままマイナス扱い）
+function getBonusVal(field) {
+  const n = parseInt(g(BONUS_INPUT[field])?.value || '0') || 0;
+  if (n === 0) return 0;
+  return bonusNeg[field] ? -Math.abs(n) : n;
+}
 
 window.updateBonusPreview = function() {
-  const p = parseInt(g('bonus-pts')?.value  || '0') || 0;
-  const m = parseInt(g('bonus-mins')?.value || '0') || 0;
-  const y = parseMoneyInput(g('bonus-money')?.value);
+  const p = getBonusVal('pts');
+  const m = getBonusVal('mins');
+  const y = getBonusVal('money');
   const prev = g('bonus-preview');
   const text = g('bonus-preview-text');
   if (p === 0 && m === 0 && y === 0) { prev.style.display = 'none'; return; }
@@ -623,12 +645,9 @@ window.updateBonusPreview = function() {
 let pendingBonusItemId = null;
 
 window.submitBonus = async function(override) {
-  const bonusPts  = override === 0 ? 0
-    : parseInt(g('bonus-pts')?.value  || '0') || 0;
-  const bonusMins = override === 0 ? 0
-    : parseInt(g('bonus-mins')?.value || '0') || 0;
-  const bonusMoney = override === 0 ? 0
-    : parseMoneyInput(g('bonus-money')?.value);
+  const bonusPts   = override === 0 ? 0 : getBonusVal('pts');
+  const bonusMins  = override === 0 ? 0 : getBonusVal('mins');
+  const bonusMoney = override === 0 ? 0 : getBonusVal('money');
   g('bonus-modal')?.classList.remove('open');
   if (pendingBonusItemId !== null) {
     const id = pendingBonusItemId;
